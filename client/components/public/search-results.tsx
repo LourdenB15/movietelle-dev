@@ -82,7 +82,12 @@ export function SearchResultsView() {
         title="Rooms for your dates"
         description={
           <>
-            {propertyName} · {formatDate(checkIn)} to {formatDate(checkOut)} ·{" "}
+            {propertyName} ·{" "}
+            {validation.valid && (
+              <>
+                {formatDate(checkIn)} to {formatDate(checkOut)} ·{" "}
+              </>
+            )}
             {adults} {adults === 1 ? "adult" : "adults"}
             {children
               ? `, ${children} ${children === 1 ? "child" : "children"}`

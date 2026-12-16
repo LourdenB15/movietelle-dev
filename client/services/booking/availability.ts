@@ -42,6 +42,17 @@ export function stayOverlaps(
   return firstCheckIn < secondCheckOut && secondCheckIn < firstCheckOut;
 }
 
+function isCalendarDate(value: string): boolean {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  // Parsing can roll impossible dates such as February 30 into March.
+  const date = new Date(value);
+  return (
+    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+  );
+}
+
 export function validateStayDates(
   checkIn: string,
   checkOut: string,
@@ -51,6 +62,12 @@ export function validateStayDates(
     return {
       valid: false,
       message: "Choose both check-in and check-out dates.",
+    };
+  }
+  if (!isCalendarDate(checkIn) || !isCalendarDate(checkOut)) {
+    return {
+      valid: false,
+      message: "Please enter valid check-in and check-out dates.",
     };
   }
   if (checkOut <= checkIn) {
