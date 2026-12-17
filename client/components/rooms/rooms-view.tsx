@@ -16,9 +16,11 @@ import {
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { PageHeader } from "@/components/layout/page-header";
+import { RoomBlocksDialog } from "@/components/rooms/room-blocks-dialog";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { usePagination } from "@/hooks/use-pagination";
+import { useToday } from "@/hooks/use-today";
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -32,7 +34,7 @@ import { PageSkeleton } from "@/components/ui/skeleton";
 import { StatCard } from "@/components/ui/stat-card";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
-import { formatDateTime } from "@/lib/dates";
+import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatCurrency } from "@/lib/format";
 import type { Room, RoomStatus } from "@/types/domain";
 
@@ -295,6 +297,8 @@ export function RoomsView() {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [blockRoom, setBlockRoom] = useState<Room | null>(null);
+  const today = useToday();
 
   const rooms = useMemo(
     () =>
@@ -449,6 +453,10 @@ export function RoomsView() {
               </Thead>
               <Tbody>
                 {pagination.items.map((room) => {
+                  const nextBlock = data.roomBlocks.find(
+                    (block) =>
+                      block.roomId === room.id && today && block.to > today,
+                  );
                   const property = data.properties.find(
                     (item) => item.id === room.propertyId,
                   );
@@ -473,6 +481,12 @@ export function RoomsView() {
                       </Td>
                       <Td>
                         <StatusBadge status={room.status} />
+                        {nextBlock && (
+                          <p className="mt-1 text-xs text-muted">
+                            Blocked {formatDate(nextBlock.from)} until{" "}
+                            {formatDate(nextBlock.to)}
+                          </p>
+                        )}
                       </Td>
                       <Td>
                         <p className="max-w-44 truncate text-[12px] text-muted">
@@ -484,6 +498,13 @@ export function RoomsView() {
                       </Td>
                       <Td className="text-right">
                         <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setBlockRoom(room)}
+                          >
+                            Block dates
+                          </Button>
                           <Button
                             variant="ghost"
                             size="sm"
@@ -549,6 +570,9 @@ export function RoomsView() {
         )}
       </Card>
 
+      {blockRoom ? (
+        <RoomBlocksDialog room={blockRoom} onClose={() => setBlockRoom(null)} />
+      ) : null}
       {editingRoom ? (
         <RoomEditDialog
           key={editingRoom.id}

@@ -5,6 +5,7 @@ import type {
   Property,
   Reservation,
   Room,
+  RoomBlock,
   StaffTask,
 } from "@/types/domain";
 import { adminApiFetch } from "@/services/http/admin-fetch";
@@ -46,6 +47,26 @@ export async function httpUpsertProperty(property: Property) {
   if (!response.ok) {
     await parseError(response, "Unable to save property.");
   }
+}
+
+export async function httpCreateRoomBlock(block: Omit<RoomBlock, "id">) {
+  const response = await adminApiFetch(
+    `${API_BASE}/api/admin/rooms/${encodeURIComponent(block.roomId)}/blocks`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(block),
+    },
+  );
+  if (!response.ok) await parseError(response, "Unable to block dates.");
+}
+
+export async function httpRemoveRoomBlock(block: RoomBlock) {
+  const response = await adminApiFetch(
+    `${API_BASE}/api/admin/rooms/${encodeURIComponent(block.roomId)}/blocks/${encodeURIComponent(block.id)}`,
+    { method: "DELETE" },
+  );
+  if (!response.ok) await parseError(response, "Unable to remove block.");
 }
 
 export async function httpUpsertRoom(room: Room) {

@@ -35,6 +35,7 @@ export async function buildAppSnapshot(): Promise<AppData> {
     properties,
     roomTypes,
     rooms,
+    roomBlocks,
     guests,
     reservations,
     registrations,
@@ -56,6 +57,11 @@ export async function buildAppSnapshot(): Promise<AppData> {
     }>("SELECT id, property_id, payload FROM room_types ORDER BY id"),
     pool.query<{ id: string; payload: Record<string, unknown> }>(
       "SELECT id, payload FROM rooms",
+    ),
+    pool.query<Identified>(
+      `SELECT id, room_id AS "roomId", starts_on::text AS "from",
+              ends_on::text AS "to", reason
+       FROM room_blocks ORDER BY starts_on, id`,
     ),
     pool.query<{ id: string; payload: Record<string, unknown> }>(
       "SELECT id, payload FROM guests",
@@ -95,6 +101,7 @@ export async function buildAppSnapshot(): Promise<AppData> {
   ]);
 
   let next: AppData = { ...snapshot };
+  next.roomBlocks = roomBlocks.rows;
 
   next.roomTypes = roomTypes.rows.map((row) => ({
     ...row.payload,

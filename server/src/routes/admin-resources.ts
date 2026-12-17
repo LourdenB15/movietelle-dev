@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { Router } from "express";
+import { isCalendarDate } from "../booking/availability.js";
 import { asyncRoute } from "../async-route.js";
 import { pool } from "../db.js";
 import { requireAdminAuth } from "../middleware/admin-auth.js";
@@ -14,6 +16,94 @@ adminResourcesRouter.use(requireAdminAuth);
 function errorMessage(message: string) {
   return { error: { message } };
 }
+
+adminResourcesRouter.post(
+  "/rooms/:id/blocks",
+  asyncRoute(async (req, res) => {
+    const roomId = String(req.params.id);
+    const { from, to, reason = "" } = asRecord(req.body);
+    if (
+      !isCalendarDate(from) ||
+      !isCalendarDate(to) ||
+      from >= to ||
+      from < new Date().toISOString().slice(0, 10)
+    ) {
+      return res
+        .status(400)
+        .json(
+          errorMessage(
+            "Choose a start date today or later and a later end date.",
+          ),
+        );
+    }
+    if (typeof reason !== "string" || reason.length > 200) {
+      return res
+        .status(400)
+        .json(errorMessage("Use up to 200 characters for the reason."));
+    }
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      // Serialize staff edits for this room before checking for overlaps.
+      const room = await client.query(
+        "SELECT id FROM rooms WHERE id = $1 FOR UPDATE",
+        [roomId],
+      );
+      if (!room.rowCount) {
+        await client.query("ROLLBACK");
+        return res.status(404).json(errorMessage("Room not found."));
+      }
+      const id = randomUUID();
+      const result = await client.query(
+        `INSERT INTO room_blocks (id, room_id, starts_on, ends_on, reason)
+         SELECT $1, $2, $3::date, $4::date, $5
+         WHERE NOT EXISTS (
+           SELECT 1 FROM room_blocks WHERE room_id = $2
+             AND starts_on < $4 AND ends_on > $3
+           UNION ALL
+           SELECT 1 FROM reservations WHERE room_id = $2
+             AND operational_status NOT IN ('cancelled', 'expired')
+             AND check_in < $4 AND check_out > $3
+           UNION ALL
+           SELECT 1 FROM booking_holds WHERE payload->>'roomId' = $2
+             AND payload->>'status' = 'active'
+             AND (payload->>'expiresAt')::timestamptz > now()
+             AND (payload->>'checkIn')::date < $4 AND (payload->>'checkOut')::date > $3
+         )`,
+        [id, roomId, from, to, reason.trim()],
+      );
+      await client.query("COMMIT");
+      if (!result.rowCount) {
+        return res
+          .status(409)
+          .json(
+            errorMessage(
+              "These dates overlap a reservation, active hold or another block.",
+            ),
+          );
+      }
+      return res
+        .status(201)
+        .json({ id, roomId, from, to, reason: reason.trim() });
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }),
+);
+
+adminResourcesRouter.delete(
+  "/rooms/:id/blocks/:blockId",
+  asyncRoute(async (req, res) => {
+    await pool.query("DELETE FROM room_blocks WHERE id = $1 AND room_id = $2", [
+      req.params.blockId,
+      req.params.id,
+    ]);
+    return res.status(204).end();
+  }),
+);
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
