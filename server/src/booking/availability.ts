@@ -20,6 +20,7 @@ interface Reservation {
 interface Room {
   id: string;
   roomTypeId: string;
+  status: string;
 }
 
 interface RoomBlock {
@@ -105,7 +106,7 @@ export function isPhysicalRoomAvailable(
   ignoreReservationId?: string,
 ): boolean {
   const room = data.rooms.find((item) => item.id === roomId);
-  if (!room) {
+  if (!room || room.status === "blocked" || room.status === "maintenance") {
     return false;
   }
   const blockedByDates = (data.roomBlocks ?? []).some(

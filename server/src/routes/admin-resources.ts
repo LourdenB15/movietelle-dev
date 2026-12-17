@@ -82,6 +82,62 @@ adminResourcesRouter.put(
 );
 
 adminResourcesRouter.put(
+  "/room-types/:id",
+  asyncRoute(async (req, res) => {
+    const id = String(req.params.id);
+    const body = asRecord(req.body);
+    const { propertyId, name, capacity, baseRate, sizeSqm } = body;
+    const amenities = body.amenities ?? [];
+    const photos = body.photos ?? [];
+    if (
+      (body.id !== undefined && body.id !== id) ||
+      !id.trim() ||
+      typeof propertyId !== "string" ||
+      !propertyId.trim() ||
+      typeof name !== "string" ||
+      !name.trim() ||
+      typeof capacity !== "number" ||
+      !Number.isSafeInteger(capacity) ||
+      capacity < 1 ||
+      typeof baseRate !== "number" ||
+      !Number.isFinite(baseRate) ||
+      baseRate <= 0 ||
+      typeof sizeSqm !== "number" ||
+      !Number.isFinite(sizeSqm) ||
+      sizeSqm <= 0 ||
+      !Array.isArray(amenities) ||
+      !Array.isArray(photos) ||
+      ![...amenities, ...photos].every((value) => typeof value === "string")
+    ) {
+      return res.status(400).json(errorMessage("Invalid room type details."));
+    }
+    const payload = {
+      name: name.trim(),
+      capacity,
+      baseRate,
+      sizeSqm,
+      amenities,
+      photos,
+      description: String(body.description ?? ""),
+      bedConfiguration: String(
+        body.bedConfiguration ?? "Bed details on request",
+      ),
+    };
+    const result = await pool.query(
+      `INSERT INTO room_types (id, property_id, payload)
+       SELECT $1, id, $3::jsonb FROM properties WHERE id = $2
+       ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload
+       WHERE room_types.property_id = EXCLUDED.property_id`,
+      [id, propertyId, JSON.stringify(payload)],
+    );
+    if (!result.rowCount) {
+      return res.status(409).json(errorMessage("Invalid room type property."));
+    }
+    return res.json({ roomType: { ...payload, id, propertyId } });
+  }),
+);
+
+adminResourcesRouter.put(
   "/rooms/:id",
   asyncRoute(async (req, res) => {
     const id = String(req.params.id ?? "");
@@ -95,13 +151,20 @@ adminResourcesRouter.put(
     }
     const payload = { ...room, id };
     try {
-      await pool.query(
-        `INSERT INTO rooms (id, property_id, payload) VALUES ($1, $2, $3::jsonb)
+      const result = await pool.query(
+        `INSERT INTO rooms (id, property_id, payload)
+         SELECT $1, property_id, $3::jsonb FROM room_types
+         WHERE id = $4 AND property_id = $2
        ON CONFLICT (id) DO UPDATE SET
          property_id = EXCLUDED.property_id,
          payload = EXCLUDED.payload`,
-        [id, propertyId, JSON.stringify(payload)],
+        [id, propertyId, JSON.stringify(payload), room.roomTypeId],
       );
+      if (!result.rowCount) {
+        return res
+          .status(400)
+          .json(errorMessage("Choose a valid room type for this property."));
+      }
       return res.json({ room: payload });
     } catch (err) {
       console.error("room upsert failed", err);

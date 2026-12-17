@@ -24,6 +24,7 @@ function snapshotForAvailability(
     rooms: asArray<Record<string, unknown>>(data.rooms).map((room) => ({
       id: String(room.id),
       roomTypeId: String(room.roomTypeId),
+      status: String(room.status),
     })),
     reservations: asArray<Record<string, unknown>>(data.reservations).map(
       (reservation) => ({

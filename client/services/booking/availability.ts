@@ -106,7 +106,7 @@ export function isPhysicalRoomAvailable(
   ignoreHoldId?: string,
 ): boolean {
   const room = data.rooms.find((item) => item.id === roomId);
-  if (!room) {
+  if (!room || room.status === "blocked" || room.status === "maintenance") {
     return false;
   }
   const blockedByDates = (data.roomBlocks ?? []).some(

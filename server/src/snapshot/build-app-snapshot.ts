@@ -33,6 +33,7 @@ export async function buildAppSnapshot(): Promise<AppData> {
 
   const [
     properties,
+    roomTypes,
     rooms,
     guests,
     reservations,
@@ -48,6 +49,11 @@ export async function buildAppSnapshot(): Promise<AppData> {
     pool.query<{ id: string; payload: Record<string, unknown> }>(
       "SELECT id, payload FROM properties",
     ),
+    pool.query<{
+      id: string;
+      property_id: string;
+      payload: Record<string, unknown>;
+    }>("SELECT id, property_id, payload FROM room_types ORDER BY id"),
     pool.query<{ id: string; payload: Record<string, unknown> }>(
       "SELECT id, payload FROM rooms",
     ),
@@ -89,6 +95,12 @@ export async function buildAppSnapshot(): Promise<AppData> {
   ]);
 
   let next: AppData = { ...snapshot };
+
+  next.roomTypes = roomTypes.rows.map((row) => ({
+    ...row.payload,
+    id: row.id,
+    propertyId: row.property_id,
+  }));
 
   for (const row of properties.rows) {
     next.properties = upsertById(next.properties as Identified[], {

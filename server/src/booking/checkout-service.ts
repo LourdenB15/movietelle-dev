@@ -151,6 +151,7 @@ export async function beginPublicBooking(input: BeginBookingInput) {
     rooms: asArray<JsonRecord>(data.rooms).map((room) => ({
       id: String(room.id),
       roomTypeId: String(room.roomTypeId),
+      status: String(room.status),
     })),
     reservations: asArray<JsonRecord>(data.reservations).map((reservation) => ({
       id: String(reservation.id),
@@ -370,6 +371,7 @@ export async function processPublicBookingPayment(
     rooms: asArray<JsonRecord>(data.rooms).map((room) => ({
       id: String(room.id),
       roomTypeId: String(room.roomTypeId),
+      status: String(room.status),
     })),
     reservations: asArray<JsonRecord>(data.reservations).map((reservation) => ({
       id: String(reservation.id),
