@@ -175,6 +175,17 @@ function PublicHeaderInner({
     return () => window.removeEventListener("scroll", updateScroll);
   }, []);
 
+  // The menu and its close button only exist up to 900px wide, so rotating a
+  // large phone or widening the window has to close it.
+  useEffect(() => {
+    const narrow = window.matchMedia("(max-width: 900px)");
+    const closeWhenWide = () => {
+      if (!narrow.matches) setMobileOpen(false);
+    };
+    narrow.addEventListener("change", closeWhenWide);
+    return () => narrow.removeEventListener("change", closeWhenWide);
+  }, []);
+
   // Hard scroll lock for mobile menu curtain
   useEffect(() => {
     const html = document.documentElement;
