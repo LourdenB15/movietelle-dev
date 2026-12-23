@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePublicHrefFromPath } from "@/hooks/use-public-href";
@@ -115,10 +115,12 @@ function ArrowSvg({ size }: { size: number }) {
 const emptySubscribe = () => () => {};
 
 export function MobileMenuCurtain({
+  panelRef,
   open,
   pathname,
   onClose,
 }: {
+  panelRef: RefObject<HTMLDivElement | null>;
   open: boolean;
   pathname: string | null;
   onClose: () => void;
@@ -134,6 +136,7 @@ export function MobileMenuCurtain({
 
   return createPortal(
     <div
+      ref={panelRef}
       id="mtFullMenu"
       className="mt-full-menu"
       aria-label="Site navigation"

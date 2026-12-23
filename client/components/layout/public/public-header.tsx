@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useAppData } from "@/components/providers/app-data-provider";
+import { useOverlayFocus } from "@/components/ui/overlay-focus";
 import { usePublicHrefFromPath } from "@/hooks/use-public-href";
 import { cn } from "@/lib/cn";
 import { MobileMenuCurtain } from "./mobile-menu-curtain";
@@ -149,6 +150,7 @@ function PublicHeaderInner({
   const [hoveredPreview, setHoveredPreview] = useState<PreviewKey | null>(null);
   const lockedScrollYRef = useRef(0);
   const mobileOpenRef = useRef(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     mobileOpenRef.current = mobileOpen;
@@ -207,6 +209,10 @@ function PublicHeaderInner({
 
   const closeMobile = useCallback(() => setMobileOpen(false), []);
   const toggleMobile = useCallback(() => setMobileOpen((prev) => !prev), []);
+
+  // Must stay below the scroll lock effect: its body class makes the menu
+  // visible, and hidden links can't take focus.
+  useOverlayFocus(mobileOpen, closeMobile, menuRef);
 
   const handleHomeClick = useCallback(() => {
     closeMobile();
@@ -439,6 +445,7 @@ function PublicHeaderInner({
       </header>
 
       <MobileMenuCurtain
+        panelRef={menuRef}
         open={mobileOpen}
         pathname={pathname}
         onClose={closeMobile}
