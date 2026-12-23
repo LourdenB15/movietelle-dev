@@ -6098,7 +6098,7 @@ body.mt-menu-open .site-header.is-scrolled .nav-shell {
   }
 }
 
-/* === V25.1 FIT ALL ROUTES CLEANLY INSIDE 100dvh - 60px (ZERO CLIP, ZERO SCROLL) === */
+/* === V25.1 FIT ALL ROUTES INSIDE 100dvh - 60px (LINKS SCROLL ON SHORT SCREENS) === */
 @media (max-width: 900px) {
   .mt-fm-body {
     display: flex !important;
@@ -6108,6 +6108,8 @@ body.mt-menu-open .site-header.is-scrolled .nav-shell {
     padding: 12px 0 !important;
     flex: 1 1 auto !important;
     min-height: 0 !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .mt-fm-list {
     border-top: none !important;

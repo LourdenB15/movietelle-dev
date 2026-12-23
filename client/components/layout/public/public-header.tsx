@@ -101,10 +101,6 @@ function ChevronSvg() {
   );
 }
 
-function preventScroll(e: Event) {
-  e.preventDefault();
-}
-
 export function PublicHeader({
   reserveSpace = false,
 }: {
@@ -191,14 +187,7 @@ function PublicHeaderInner({
       body.style.left = "0";
       body.style.right = "0";
       body.style.width = "100%";
-
-      window.addEventListener("wheel", preventScroll, { passive: false });
-      window.addEventListener("touchmove", preventScroll, { passive: false });
-
-      return () => {
-        window.removeEventListener("wheel", preventScroll);
-        window.removeEventListener("touchmove", preventScroll);
-      };
+      return;
     }
 
     if (body.classList.contains("mt-menu-open")) {
