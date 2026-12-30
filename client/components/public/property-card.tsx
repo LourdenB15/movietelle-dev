@@ -2,7 +2,6 @@ import { PropertyBackdrop } from "@/components/public/property-visual";
 import { Badge } from "@/components/ui/badge";
 import { buttonStyles } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/format";
-import { useOrganizationScope } from "@/components/providers/organization-provider";
 import type { Property } from "@/controllers/domain-types";
 import { ArrowRight, BedDouble, MapPin } from "lucide-react";
 import Link from "next/link";
@@ -46,8 +45,7 @@ export function PropertyCard({
   roomTypeCount: number;
   className?: string;
 }) {
-  const { publicBasePath } = useOrganizationScope();
-  const propertyHref = `${publicBasePath}/properties/${property.slug}`;
+  const propertyHref = `/properties/${property.slug}`;
 
   const visibleAmenities = property.amenities.slice(0, 3);
   const extraAmenityCount = Math.max(
