@@ -1,6 +1,5 @@
 "use client";
 
-import { OrganizationProvider } from "@/components/providers/organization-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import { TodayProvider } from "@/hooks/use-today";
 import { authClient } from "@/lib/auth/client";
@@ -50,9 +49,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <AuthSessionSync />
       <ToastProvider>
-        <TodayProvider>
-          <OrganizationProvider>{children}</OrganizationProvider>
-        </TodayProvider>
+        <TodayProvider>{children}</TodayProvider>
       </ToastProvider>
     </QueryClientProvider>
   );
