@@ -1,24 +1,16 @@
 "use client";
 
-import { useOrganizationScope } from "@/components/providers/organization-provider";
-import { listHostMemberships } from "@/controllers/memberships-controller";
-import { authClient } from "@/lib/auth/client";
+import { useWorkspaceMembership } from "@/hooks/use-workspace-membership";
 import { formatOrganizationRole } from "@/lib/organization-role";
-import { useQuery } from "@tanstack/react-query";
 import { Shield } from "lucide-react";
 import { usePathname } from "next/navigation";
 
 export function HostWorkspaceSwitcher() {
   const pathname = usePathname() ?? "/";
-  const { hostSlug } = useOrganizationScope();
   const isPlatformConsole =
     pathname === "/platform" || pathname.startsWith("/platform/");
-  const { data: session } = authClient.useSession();
-  const userId = session?.user?.id ?? null;
-  const query = useQuery({
-    queryKey: ["host-memberships", userId],
-    queryFn: listHostMemberships,
-    enabled: Boolean(userId) && !isPlatformConsole,
+  const { membership } = useWorkspaceMembership({
+    enabled: !isPlatformConsole,
   });
 
   if (isPlatformConsole) {
@@ -42,12 +34,7 @@ export function HostWorkspaceSwitcher() {
     );
   }
 
-  const memberships = query.data ?? [];
-  const current = hostSlug
-    ? memberships.find((entry) => entry.slug === hostSlug)
-    : memberships[0];
-
-  if (query.isPending || memberships.length === 0) {
+  if (!membership) {
     return null;
   }
 
@@ -57,14 +44,14 @@ export function HostWorkspaceSwitcher() {
         aria-hidden
         className="flex size-8 shrink-0 select-none items-center justify-center rounded-control bg-ink font-heading text-sm font-medium leading-none text-surface"
       >
-        {(current?.name?.match(/[a-z0-9]/i)?.[0] ?? "H").toUpperCase()}
+        {(membership.name.match(/[a-z0-9]/i)?.[0] ?? "H").toUpperCase()}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-semibold text-ink">
-          {current?.name ?? "Workspace"}
+          {membership.name}
         </span>
         <span className="block truncate text-[11px] font-normal text-muted">
-          {current ? formatOrganizationRole(current.role) : "Host"}
+          {formatOrganizationRole(membership.role)}
         </span>
       </span>
     </div>
