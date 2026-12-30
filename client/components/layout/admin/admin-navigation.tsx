@@ -4,11 +4,9 @@ import { adminNavSectionsForBase } from "@/components/layout/nav-config";
 import { useQuery } from "@tanstack/react-query";
 import { LayoutDashboard, Shield } from "lucide-react";
 import { useAppData } from "@/components/providers/app-data-provider";
-import { useOrganizationScope } from "@/components/providers/organization-provider";
 import { fetchPlatformSession } from "@/controllers/platform-controller";
 import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
 import { authClient } from "@/lib/auth/client";
-import { hostDeskBaseFromSlug } from "@/lib/host-desk-path";
 import { usePropertyFilter } from "@/components/providers/property-provider";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/cn";
@@ -25,11 +23,9 @@ export function AdminNavigation({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
-  const { hostSlug } = useOrganizationScope();
   const { isStaffOnly } = useActiveOrganizationRole();
   const { data: session } = authClient.useSession();
   const userId = session?.user?.id ?? null;
-  const deskBase = hostDeskBaseFromSlug(hostSlug);
   const platformSession = useQuery({
     queryKey: ["platform-session", userId],
     queryFn: fetchPlatformSession,
@@ -53,7 +49,7 @@ export function AdminNavigation({
         },
       ],
     };
-    const baseSections = adminNavSectionsForBase(deskBase);
+    const baseSections = adminNavSectionsForBase();
     const sections = isStaffOnly
       ? baseSections
           .map((section) => ({
@@ -70,7 +66,7 @@ export function AdminNavigation({
       return sections;
     }
     return [...sections, platformSection];
-  }, [deskBase, isStaffOnly, platformSession.data?.platformAdmin]);
+  }, [isStaffOnly, platformSession.data?.platformAdmin]);
   const { data } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
   const pendingCount = filterReservations(data, {

@@ -2,10 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import {
-  usePublicHrefFromPath,
-  useRouteHostSlug,
-} from "@/hooks/use-public-href";
+import { usePublicHrefFromPath } from "@/hooks/use-public-href";
 import { formatTime24 } from "@/lib/dates";
 import { hostDeskHref } from "@/lib/host-desk-path";
 import { FooterYear } from "./footer-year";
@@ -20,7 +17,6 @@ function formatCebuTime(): string {
 
 export function PublicFooter() {
   const [cebuClock, setCebuClock] = useState("--:-- PHT");
-  const hostSlug = useRouteHostSlug();
   const publicHref = usePublicHrefFromPath();
 
   useEffect(() => {
@@ -210,9 +206,7 @@ export function PublicFooter() {
                   <Link href="/auth/sign-in">Host sign in</Link>
                 </li>
                 <li>
-                  <Link href={hostDeskHref(hostSlug, "dashboard")}>
-                    Staff dashboard
-                  </Link>
+                  <Link href={hostDeskHref("dashboard")}>Staff dashboard</Link>
                 </li>
               </ul>
             </div>

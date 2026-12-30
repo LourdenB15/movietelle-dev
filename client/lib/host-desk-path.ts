@@ -24,14 +24,7 @@ export function parseHostSlugFromPathname(pathname: string): string | null {
   }
 }
 
-export function hostDeskBaseFromSlug(_hostSlug: string | null): string {
-  return "";
-}
-
-export function hostDeskHref(
-  _hostSlug: string | null,
-  deskPath: string,
-): string {
+export function hostDeskHref(deskPath: string): string {
   const normalized = deskPath.startsWith("/") ? deskPath : `/${deskPath}`;
   if (normalized === "/admin" || normalized.startsWith("/admin/")) {
     return normalized;

@@ -3,12 +3,7 @@
 import { HeaderSearch } from "@/components/layout/header-search";
 import { adminNavSectionsForBase } from "@/components/layout/nav-config";
 import { useAppData } from "@/components/providers/app-data-provider";
-import { useOrganizationScope } from "@/components/providers/organization-provider";
-import {
-  hostDeskBaseFromSlug,
-  hostDeskHref,
-  isPlatformOnlyDeskPathname,
-} from "@/lib/host-desk-path";
+import { hostDeskHref, isPlatformOnlyDeskPathname } from "@/lib/host-desk-path";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu } from "@/components/ui/dropdown";
 import { Bell, ChevronRight, DoorOpen, Menu } from "lucide-react";
@@ -29,9 +24,8 @@ function shouldHidePropertyFilter(pathname: string): boolean {
 
 function Breadcrumb() {
   const pathname = usePathname() ?? "";
-  const { hostSlug } = useOrganizationScope();
   const { data } = useAppData();
-  const sections = adminNavSectionsForBase(hostDeskBaseFromSlug(hostSlug));
+  const sections = adminNavSectionsForBase();
   const match = sections
     .flatMap((group) => group.items)
     .find(
@@ -82,9 +76,8 @@ function Breadcrumb() {
 
 function Notifications() {
   const router = useRouter();
-  const { hostSlug } = useOrganizationScope();
   const { data } = useAppData();
-  const dashboardHref = hostDeskHref(hostSlug, "/dashboard");
+  const dashboardHref = hostDeskHref("/dashboard");
   const recent = data.activities.slice(0, 3);
 
   return (
@@ -102,7 +95,6 @@ function Notifications() {
                   router.push(
                     activity.reservationId
                       ? hostDeskHref(
-                          hostSlug,
                           `/reservations?reservation=${activity.reservationId}`,
                         )
                       : dashboardHref,
@@ -132,9 +124,8 @@ export function AdminHeader({
 }) {
   const router = useRouter();
   const pathname = usePathname() ?? "";
-  const { hostSlug } = useOrganizationScope();
   const platformOnlyDesk = isPlatformOnlyDeskPathname(pathname);
-  const checkInHref = hostDeskHref(hostSlug, "/admin/check-in");
+  const checkInHref = hostDeskHref("/admin/check-in");
   const isCheckInPage =
     pathname === checkInHref || pathname.startsWith(`${checkInHref}/`);
   const showPropertyFilter = !shouldHidePropertyFilter(pathname);

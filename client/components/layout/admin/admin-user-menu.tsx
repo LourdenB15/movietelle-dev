@@ -1,7 +1,6 @@
 "use client";
 
 import { useAppData } from "@/components/providers/app-data-provider";
-import { useOrganizationScope } from "@/components/providers/organization-provider";
 import { DropdownMenu } from "@/components/ui/dropdown";
 import { authClient } from "@/lib/auth/client";
 import { hostDeskHref } from "@/lib/host-desk-path";
@@ -17,7 +16,6 @@ import {
 export function AdminUserMenu({ collapsed = false }: { collapsed?: boolean }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { hostSlug } = useOrganizationScope();
   const { data } = useAppData();
   const { data: session } = authClient.useSession();
   const mounted = useMounted();
@@ -85,7 +83,7 @@ export function AdminUserMenu({ collapsed = false }: { collapsed?: boolean }) {
         {
           label: "Settings",
           icon: <Settings2 className="size-3.5" aria-hidden />,
-          onSelect: () => router.push(hostDeskHref(hostSlug, "/settings")),
+          onSelect: () => router.push(hostDeskHref("/settings")),
         },
         {
           label: "Guest portal",
