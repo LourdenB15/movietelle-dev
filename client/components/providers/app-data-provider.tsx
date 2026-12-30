@@ -1,7 +1,7 @@
 "use client";
 
 import { useWorkspaceHydrationMode } from "@/components/providers/workspace-hydration-mode";
-import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
+import { useWorkspaceMembership } from "@/hooks/use-workspace-membership";
 import { apiErrorStatus, userFacingError } from "@/lib/api-error";
 import { authClient } from "@/lib/auth/client";
 import { movietelleApi } from "@/services/api";
@@ -250,9 +250,16 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
   const [workspaceAccessError, setWorkspaceAccessError] =
     useState<WorkspaceAccessError | null>(null);
   const hydrationMode = useWorkspaceHydrationMode();
-  const activeHostSlug = useActiveOrganizationSlug();
   const { data: session } = authClient.useSession();
   const sessionUserId = session?.user?.id ?? null;
+  const {
+    membership,
+    isPending: membershipPending,
+    isError: membershipFailed,
+  } = useWorkspaceMembership({ enabled: hydrationMode === "admin-snapshot" });
+  // If the membership lookup fails, still ask for the snapshot so the error is
+  // shown with a Retry button instead of an empty workspace.
+  const canLoadWorkspace = Boolean(membership) || membershipFailed;
   const queryClient = useQueryClient();
   const requestGenRef = useRef(0);
 
@@ -268,7 +275,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       return { data: emptyAppData(), accessError: null };
     }
     if (hydrationMode === "admin-snapshot") {
-      if (!activeHostSlug || !sessionUserId) {
+      if (!canLoadWorkspace || !sessionUserId) {
         return { data: emptyAppData(), accessError: null };
       }
       try {
@@ -294,9 +301,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
         throw err;
       }
     }
-    const catalog = await httpGetPublicCatalog(activeHostSlug);
+    const catalog = await httpGetPublicCatalog();
     return { data: catalog, accessError: null };
-  }, [activeHostSlug, hydrationMode, sessionUserId]);
+  }, [canLoadWorkspace, hydrationMode, sessionUserId]);
 
   const refreshSnapshotFromApi = useCallback(async () => {
     const gen = ++requestGenRef.current;
@@ -330,6 +337,9 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
       setReady(false);
       setWorkspaceAccessError(null);
       dispatch({ type: "hydrate", data: emptyAppData() });
+      if (membershipPending) {
+        return;
+      }
       try {
         const result = await loadWorkspaceData();
         if (!cancelled && gen === requestGenRef.current) {
@@ -358,7 +368,7 @@ export function AppDataProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [hydrationMode, loadWorkspaceData]);
+  }, [hydrationMode, loadWorkspaceData, membershipPending]);
 
   useEffect(() => {
     const expire = () =>
