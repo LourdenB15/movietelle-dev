@@ -18,7 +18,7 @@ Browser (Next.js client)
 - **UI state:** `AppDataProvider` (`client/components/providers/app-data-provider.tsx`) owns `AppData` via `applyAction` in `client/services/app-data/store.ts`. It hydrates from `GET /api/snapshot` and persists guest registration/checkout, staff desk actions, booking checkout, and admin CRUD through the API.
 - **Selectors:** `client/services/selectors.ts` (`accessEligibility`, `filterReservations`, enrichment) — prefer these over ad hoc joins in UI.
 - **Staff lifecycle** is mirrored server-side with **409** guards (`server/src/routes/staff-reservations.ts`) matching drawer guards in `reservation-detail-drawer.tsx`.
-- **Auth & tenancy:** Neon Auth on Next (`client/lib/auth/`, `proxy.ts`) mints JWTs for Express; `requireAdminAuth` in `server/src/middleware/admin-auth.ts` always verifies Bearer JWTs (`iss`/`aud` = auth URL **origin**). The `(admin)` layout requires a session. Requests then resolve an organization from `X-Organization-Slug` (`requireOrganization`) and check `organization_members` role `owner`/`admin`/`staff` (`requireOrganizationMembership`, `requireOrganizationRole`); `PLATFORM_ADMIN_USER_IDS` gates the platform listing-review desk, but organization-scoped routes still require membership. API boot calls `validateDeploymentAuth()` in `server/src/admin-auth-config.ts`.
+- **Auth & tenancy:** Neon Auth on Next (`client/lib/auth/`, `proxy.ts`) mints JWTs for Express; `requireAdminAuth` in `server/src/middleware/admin-auth.ts` always verifies Bearer JWTs (`iss`/`aud` = auth URL **origin**). The `(admin)` layout requires a session. Requests then resolve an organization from the account's membership, or from `X-Organization-Slug` when sent (`requireOrganization`) and check `organization_members` role `owner`/`admin`/`staff` (`requireOrganizationMembership`, `requireOrganizationRole`); `PLATFORM_ADMIN_USER_IDS` gates the platform listing-review desk, but organization-scoped routes still require membership. API boot calls `validateDeploymentAuth()` in `server/src/admin-auth-config.ts`.
 
 ## MVC Layering (strict)
 
@@ -116,7 +116,7 @@ curl http://localhost:3001/api/neon/smoke
 - **Client:** Next **16.4.6**, Turbopack dev, `cacheComponents` + `partialPrefetching` in `next.config.ts`.
 - **Server:** TypeScript compile to `server/dist/`; run `node dist/src/index.js`. Env loaded from **`server/.env.local`** only (`load-env.ts`).
 - **Neon CLI:** **Only** under `server/` (`neon.ts`, `.neon`). Never commit `.env.local`.
-- **Auth:** Copy `NEON_AUTH_BASE_URL` to client; set `NEON_AUTH_COOKIE_SECRET` (32+ chars). Server needs `NEON_AUTH_*` from `neon deploy` (JWKS for API verification). Tenant selection uses `X-Organization-Slug` when provided (resolved from the authenticated user's organization in `/admin/*`); one hosted multi-tenant deployment, no tenant-slug env vars; headerless requests are platform-level (catalog aggregates all hosts, booking/guest derive org from the record).
+- **Auth:** Copy `NEON_AUTH_BASE_URL` to client; set `NEON_AUTH_COOKIE_SECRET` (32+ chars). Server needs `NEON_AUTH_*` from `neon deploy` (JWKS for API verification). Admin requests resolve the tenant from the authenticated user's membership; the client doesn't send `X-Organization-Slug`, but the API still accepts it. One hosted multi-tenant deployment, no tenant-slug env vars; headerless public requests are platform-level (catalog aggregates all hosts, booking/guest derive org from the record).
 
 ## Testing & QA
 
