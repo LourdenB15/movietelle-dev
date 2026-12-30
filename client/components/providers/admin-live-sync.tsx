@@ -2,7 +2,7 @@
 
 import { useAppData } from "@/components/providers/app-data-provider";
 import { usePropertyFilter } from "@/components/providers/property-provider";
-import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
+import { useWorkspaceMembership } from "@/hooks/use-workspace-membership";
 import { authClient } from "@/lib/auth/client";
 import {
   httpSealAdminQueuesLiveQuery,
@@ -36,7 +36,8 @@ const MAX_RETRY_ATTEMPTS = 4;
 export function AdminLiveSync() {
   const { refreshSnapshotFromApi } = useAppData();
   const { selectedPropertyId } = usePropertyFilter();
-  const activeHostSlug = useActiveOrganizationSlug();
+  const { membership } = useWorkspaceMembership();
+  const organizationId = membership?.organizationId ?? null;
   const { data: session } = authClient.useSession();
   const sessionUserId = session?.user?.id ?? null;
   const refreshRef = useRef(refreshSnapshotFromApi);
@@ -46,7 +47,7 @@ export function AdminLiveSync() {
   }, [refreshSnapshotFromApi]);
 
   useEffect(() => {
-    if (!REALTIME_URL || !activeHostSlug || !sessionUserId) {
+    if (!REALTIME_URL || !organizationId || !sessionUserId) {
       return;
     }
 
@@ -167,7 +168,7 @@ export function AdminLiveSync() {
       stopListener?.();
       subscription?.unsubscribe();
     };
-  }, [activeHostSlug, selectedPropertyId, sessionUserId]);
+  }, [organizationId, selectedPropertyId, sessionUserId]);
 
   return null;
 }
