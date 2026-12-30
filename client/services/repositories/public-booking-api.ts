@@ -14,7 +14,6 @@ import type {
   BeginBookingInput,
   BookingConfirmPayload,
 } from "@/services/booking/checkout-types";
-import { organizationRequestHeaders } from "@/services/repositories/organization-headers";
 
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
@@ -23,7 +22,6 @@ const API_BASE =
 export async function httpGetPublicBookingConfirmation(token: string) {
   const response = await fetch(
     `${API_BASE}/api/public/booking/confirmation/${encodeURIComponent(token)}`,
-    { headers: organizationRequestHeaders() },
   );
   const body = (await response.json().catch(() => null)) as {
     error?: { message?: string };
@@ -59,7 +57,6 @@ export async function httpBeginBooking(input: BeginBookingInput) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...organizationRequestHeaders(),
     },
     body: JSON.stringify(input),
   });
@@ -90,7 +87,6 @@ export async function httpProcessBookingPayment(
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...organizationRequestHeaders(),
       },
       body: JSON.stringify({ outcome }),
     },
@@ -129,7 +125,7 @@ export async function httpProcessBookingPayment(
 export async function httpReleaseBookingHold(holdId: string) {
   const response = await fetch(
     `${API_BASE}/api/public/booking/holds/${encodeURIComponent(holdId)}/release`,
-    { method: "POST", headers: organizationRequestHeaders() },
+    { method: "POST" },
   );
   if (!response.ok) {
     return {

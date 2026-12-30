@@ -1,5 +1,3 @@
-import { organizationRequestHeaders } from "@/services/repositories/organization-headers";
-
 let cachedToken: { token: string; expiresAt: number } | null = null;
 let inFlightToken: Promise<string | null> | null = null;
 
@@ -64,9 +62,6 @@ async function fetchWithAuth(
   init?: RequestInit,
 ): Promise<{ response: Response; hadToken: boolean }> {
   const headers = new Headers(init?.headers);
-  for (const [key, value] of Object.entries(organizationRequestHeaders())) {
-    headers.set(key, value);
-  }
   const token = await getAdminBearerToken();
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
