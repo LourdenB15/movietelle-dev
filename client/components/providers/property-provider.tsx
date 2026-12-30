@@ -1,7 +1,5 @@
 "use client";
 
-import { parseHostSlugFromPathname } from "@/lib/host-desk-path";
-import { usePathname } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -40,17 +38,11 @@ const PropertyFilterContext = createContext<PropertyFilterContextValue | null>(
 );
 
 export function PropertyProvider({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname() ?? "";
-  const hostSlug = parseHostSlugFromPathname(pathname);
-  // Property ids belong to one host, so the selection is stored and reset per
-  // host workspace instead of leaking across them.
-  const storageKey = `${STORAGE_KEY}:${hostSlug ?? "default"}`;
-
   const selectedPropertyId = useSyncExternalStore(
     subscribe,
     () => {
       try {
-        return window.localStorage.getItem(storageKey) ?? ALL;
+        return window.localStorage.getItem(STORAGE_KEY) ?? ALL;
       } catch {
         return ALL;
       }
@@ -58,15 +50,12 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
     () => ALL,
   );
 
-  const setSelectedPropertyId = useCallback(
-    (id: string) => {
-      try {
-        window.localStorage.setItem(storageKey, id);
-      } catch {}
-      emitSelectionChange();
-    },
-    [storageKey],
-  );
+  const setSelectedPropertyId = useCallback((id: string) => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, id);
+    } catch {}
+    emitSelectionChange();
+  }, []);
 
   const value = useMemo(
     () => ({
