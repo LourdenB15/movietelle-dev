@@ -14,7 +14,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, Tbody, Td, Th, Thead, Tr } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
-import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { userFacingError } from "@/lib/api-error";
 import { formatDate } from "@/lib/dates";
@@ -90,7 +89,6 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
   const { data, ready, upsertProperty, deleteProperty } = useAppData();
   const { selectedPropertyId, setSelectedPropertyId } = usePropertyFilter();
   const { isAdminOrOwner } = useActiveOrganizationRole();
-  const activeHostSlug = useActiveOrganizationSlug();
   const queryClient = useQueryClient();
   const deskHref = useHostDeskHref();
   const router = useRouter();
@@ -577,7 +575,7 @@ export function PropertyDetailView({ propertyId }: { propertyId: string }) {
         defaultPropertyId={property.id}
         onCreated={() => {
           void queryClient.invalidateQueries({
-            queryKey: ["property-publication", activeHostSlug, property.id],
+            queryKey: ["property-publication", property.id],
           });
         }}
       />

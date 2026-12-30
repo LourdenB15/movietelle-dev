@@ -2,7 +2,6 @@
 
 import { useAppData } from "@/components/providers/app-data-provider";
 import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
-import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -62,19 +61,17 @@ export function PropertyPublicationPanel({
   const queryClient = useQueryClient();
   const { refreshSnapshotFromApi } = useAppData();
   const { isAdminOrOwner } = useActiveOrganizationRole();
-  const activeHostSlug = useActiveOrganizationSlug();
   const deskHref = useHostDeskHref();
   const query = useQuery({
-    queryKey: ["property-publication", activeHostSlug, propertyId],
+    queryKey: ["property-publication", propertyId],
     queryFn: () => fetchPropertyPublication(propertyId),
-    enabled: Boolean(activeHostSlug),
   });
 
   const submitMutation = useMutation({
     mutationFn: () => submitPropertyPublication(propertyId),
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: ["property-publication", activeHostSlug, propertyId],
+        queryKey: ["property-publication", propertyId],
       });
       void refreshSnapshotFromApi().catch(() => {});
       toast.success("Submitted for review", {
@@ -92,7 +89,7 @@ export function PropertyPublicationPanel({
     mutationFn: () => resubmitPropertyPublication(propertyId),
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: ["property-publication", activeHostSlug, propertyId],
+        queryKey: ["property-publication", propertyId],
       });
       void refreshSnapshotFromApi().catch(() => {});
       toast.success("Resubmitted for review");

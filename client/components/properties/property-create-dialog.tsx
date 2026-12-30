@@ -18,7 +18,6 @@ import { PhoneInput } from "@/components/ui/phone-input";
 import { useToast } from "@/components/ui/toast";
 import type { Property, Room } from "@/controllers/domain-types";
 import { submitPropertyPublication } from "@/controllers/property-publication-controller";
-import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
 import { userFacingError } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
@@ -115,7 +114,6 @@ export function PropertyCreateDialog({
   const { toast } = useToast();
   const router = useRouter();
   const deskHref = useHostDeskHref();
-  const activeHostSlug = useActiveOrganizationSlug();
   const queryClient = useQueryClient();
   const [step, setStep] = useState<WizardStep>("property");
   const [createdProperty, setCreatedProperty] = useState<Property | null>(null);
@@ -371,7 +369,7 @@ export function PropertyCreateDialog({
     try {
       await submitPropertyPublication(createdProperty.id);
       await queryClient.invalidateQueries({
-        queryKey: ["property-publication", activeHostSlug, createdProperty.id],
+        queryKey: ["property-publication", createdProperty.id],
       });
       void refreshSnapshotFromApi().catch(() => {});
       toast.success("Submitted for review", {

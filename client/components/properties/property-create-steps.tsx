@@ -15,7 +15,6 @@ import type {
   RoomType,
 } from "@/controllers/domain-types";
 import { fetchPropertyPublication } from "@/controllers/property-publication-controller";
-import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import { userFacingError } from "@/lib/api-error";
 import { cn } from "@/lib/cn";
 import { formatCurrency } from "@/lib/format";
@@ -650,11 +649,9 @@ export function PropertyCreateReviewStep({
   room: Room;
   onCanSubmitChange: (canSubmit: boolean) => void;
 }) {
-  const activeHostSlug = useActiveOrganizationSlug();
   const publicationQuery = useQuery({
-    queryKey: ["property-publication", activeHostSlug, property.id],
+    queryKey: ["property-publication", property.id],
     queryFn: () => fetchPropertyPublication(property.id),
-    enabled: Boolean(activeHostSlug),
   });
 
   const canSubmit = Boolean(
