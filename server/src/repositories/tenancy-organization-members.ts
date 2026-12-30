@@ -205,7 +205,7 @@ export async function findUserMembershipRows(
      FROM organization_members m
      JOIN organizations o ON o.id = m.organization_id
      WHERE m.user_id = $1
-     ORDER BY o.slug`,
+     ORDER BY m.created_at ASC, o.slug`,
     [userId],
   );
   return result.rows;
