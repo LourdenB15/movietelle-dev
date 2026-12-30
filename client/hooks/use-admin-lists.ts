@@ -5,7 +5,6 @@ import {
   fetchPaymentsList,
   fetchReservationsList,
 } from "@/services/repositories/admin-lists-api";
-import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
 import { useServerList } from "@/hooks/use-server-list";
 import { todayISO } from "@/lib/dates";
 
@@ -16,14 +15,12 @@ export function usePaymentsList(input: {
   method: string;
   selectedPropertyId: string;
 }) {
-  const activeHostSlug = useActiveOrganizationSlug();
   return useServerList({
     enabled: input.enabled,
-    resetKey: `${activeHostSlug}|${input.query}|${input.status}|${input.method}|${input.selectedPropertyId}`,
+    resetKey: `${input.query}|${input.status}|${input.method}|${input.selectedPropertyId}`,
     queryKey: [
       "admin-list",
       "payments",
-      activeHostSlug,
       input.query,
       input.status,
       input.method,
@@ -48,14 +45,12 @@ export function useReservationsList(input: {
   selectedPropertyId: string;
   todayValue: string;
 }) {
-  const activeHostSlug = useActiveOrganizationSlug();
   return useServerList({
     enabled: input.enabled,
-    resetKey: `${activeHostSlug}|${input.query}|${input.status}|${input.selectedPropertyId}|${input.todayValue}`,
+    resetKey: `${input.query}|${input.status}|${input.selectedPropertyId}|${input.todayValue}`,
     queryKey: [
       "admin-list",
       "reservations",
-      activeHostSlug,
       input.query,
       input.status,
       input.selectedPropertyId,
@@ -79,14 +74,12 @@ export function useGuestsList(input: {
   idStatus: string;
   selectedPropertyId: string;
 }) {
-  const activeHostSlug = useActiveOrganizationSlug();
   return useServerList({
     enabled: input.enabled,
-    resetKey: `${activeHostSlug}|${input.query}|${input.idStatus}|${input.selectedPropertyId}`,
+    resetKey: `${input.query}|${input.idStatus}|${input.selectedPropertyId}`,
     queryKey: [
       "admin-list",
       "guests",
-      activeHostSlug,
       input.query,
       input.idStatus,
       input.selectedPropertyId,
