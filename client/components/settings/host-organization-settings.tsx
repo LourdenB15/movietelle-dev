@@ -1,7 +1,6 @@
 "use client";
 
 import { useAppData } from "@/components/providers/app-data-provider";
-import { useOrganizationScope } from "@/components/providers/organization-provider";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,7 +30,7 @@ import {
   updateHostOrganizationMemberRole,
   type OrganizationMemberRole,
 } from "@/controllers/host-organization-controller";
-import { listHostMemberships } from "@/controllers/memberships-controller";
+import { useWorkspaceMembership } from "@/hooks/use-workspace-membership";
 
 const profileSchema = z.object({
   name: z.string().trim().min(2, "Enter at least 2 characters."),
@@ -75,27 +74,15 @@ function HostProfileSection() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { refreshSnapshotFromApi } = useAppData();
-  const { publicBasePath, hostSlug } = useOrganizationScope();
-  const { data: session } = authClient.useSession();
-  const userId = session?.user?.id ?? null;
+  const { membership, isPending: membershipPending } = useWorkspaceMembership();
 
   const listingQuery = useQuery({
-    queryKey: ["host-listing-summary", hostSlug],
+    queryKey: ["host-listing-summary"],
     queryFn: fetchHostListingSummary,
-    enabled: Boolean(hostSlug),
+    enabled: Boolean(membership),
   });
 
-  const membershipsQuery = useQuery({
-    queryKey: ["host-memberships", userId],
-    queryFn: listHostMemberships,
-    enabled: Boolean(hostSlug && userId),
-  });
-
-  const canEdit =
-    membershipsQuery.data?.find((entry) => entry.slug === hostSlug)?.role ===
-      "owner" ||
-    membershipsQuery.data?.find((entry) => entry.slug === hostSlug)?.role ===
-      "admin";
+  const canEdit = membership?.role === "owner" || membership?.role === "admin";
 
   const {
     register,
@@ -121,7 +108,7 @@ function HostProfileSection() {
     mutationFn: patchHostOrganizationProfile,
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: ["host-listing-summary", hostSlug],
+        queryKey: ["host-listing-summary"],
       });
       await queryClient.invalidateQueries({ queryKey: ["host-memberships"] });
       void refreshSnapshotFromApi().catch(() => {});
@@ -145,7 +132,7 @@ function HostProfileSection() {
     }
   });
 
-  if (listingQuery.isPending || membershipsQuery.isPending) {
+  if (listingQuery.isPending || membershipPending) {
     return (
       <section
         id="host-brand"
@@ -180,12 +167,9 @@ function HostProfileSection() {
     );
   }
 
-  const storefrontHref =
-    publicBasePath.length > 0
-      ? publicBasePath
-      : hostSlug
-        ? `/hosts/${encodeURIComponent(hostSlug)}`
-        : null;
+  const storefrontHref = membership
+    ? `/hosts/${encodeURIComponent(membership.slug)}`
+    : null;
 
   return (
     <section
@@ -303,7 +287,7 @@ function HostProfileSection() {
 function HostTeamSection() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { hostSlug } = useOrganizationScope();
+  const { membership, isPending: membershipPending } = useWorkspaceMembership();
   const { data: session } = authClient.useSession();
   const [removingUserId, setRemovingUserId] = useState<string | null>(null);
   const [memberToRemove, setMemberToRemove] = useState<{
@@ -316,22 +300,12 @@ function HostTeamSection() {
   } | null>(null);
 
   const teamQuery = useQuery({
-    queryKey: ["host-organization-team", hostSlug],
+    queryKey: ["host-organization-team"],
     queryFn: fetchHostOrganizationTeam,
-    enabled: Boolean(hostSlug),
+    enabled: Boolean(membership),
   });
 
-  const currentUserId = session?.user?.id ?? null;
-  const membershipsQuery = useQuery({
-    queryKey: ["host-memberships", currentUserId],
-    queryFn: listHostMemberships,
-    enabled: Boolean(hostSlug && currentUserId),
-  });
-
-  const myMembership = membershipsQuery.data?.find(
-    (entry) => entry.slug === hostSlug,
-  );
-  const myRole = myMembership?.role as OrganizationMemberRole | undefined;
+  const myRole = membership?.role as OrganizationMemberRole | undefined;
   const canManageTeam = myRole === "owner" || myRole === "admin";
   const canAssignOwner = myRole === "owner";
   const canManageTargetRole = (targetRole: OrganizationMemberRole) =>
@@ -344,7 +318,7 @@ function HostTeamSection() {
 
   const invalidateTeam = async () => {
     await queryClient.invalidateQueries({
-      queryKey: ["host-organization-team", hostSlug],
+      queryKey: ["host-organization-team"],
     });
   };
 
@@ -409,7 +383,7 @@ function HostTeamSection() {
     }
   });
 
-  if (teamQuery.isPending || membershipsQuery.isPending) {
+  if (teamQuery.isPending || membershipPending) {
     return (
       <section
         id="team-access"
