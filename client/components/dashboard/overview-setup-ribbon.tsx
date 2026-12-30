@@ -1,9 +1,8 @@
 "use client";
 
 import { useActiveOrganizationRole } from "@/hooks/use-active-organization-role";
-import { useActiveOrganizationSlug } from "@/hooks/use-active-organization-slug";
+import { useWorkspaceMembership } from "@/hooks/use-workspace-membership";
 import { useAppData } from "@/components/providers/app-data-provider";
-import { useOrganizationScope } from "@/components/providers/organization-provider";
 import { Button, buttonStyles } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { useHostDeskHref } from "@/hooks/use-host-desk-href";
@@ -42,23 +41,22 @@ interface SetupStep {
 export function OverviewSetupRibbon() {
   const { toast } = useToast();
   const { data } = useAppData();
-  const { hostSlug, publicBasePath } = useOrganizationScope();
   const deskHref = useHostDeskHref();
   const queryClient = useQueryClient();
-  const activeHostSlug = useActiveOrganizationSlug();
+  const { membership } = useWorkspaceMembership();
   const { isAdminOrOwner } = useActiveOrganizationRole();
 
   const listingQuery = useQuery({
-    queryKey: ["host-listing-summary", activeHostSlug],
+    queryKey: ["host-listing-summary"],
     queryFn: fetchHostListingSummary,
-    enabled: Boolean(activeHostSlug),
+    enabled: Boolean(membership),
   });
 
   const resubmit = useMutation({
     mutationFn: resubmitHostListing,
     onSuccess: async () => {
       await queryClient.invalidateQueries({
-        queryKey: ["host-listing-summary", activeHostSlug],
+        queryKey: ["host-listing-summary"],
       });
     },
     onError: (error) => {
@@ -84,7 +82,7 @@ export function OverviewSetupRibbon() {
   const listing = listingQuery.isSuccess ? listingQuery.data : null;
   const listingStatus = listing?.listingStatus;
   const marketplaceListed = Boolean(listing?.marketplaceListed);
-  const slug = hostSlug || activeHostSlug || listing?.slug || "";
+  const slug = membership?.slug ?? "";
 
   const isRejected = listingStatus === "rejected";
   const orgListingPending = listingStatus === "pending";
@@ -106,12 +104,7 @@ export function OverviewSetupRibbon() {
     step4Done,
   ].filter(Boolean).length;
 
-  const storefrontHref =
-    publicBasePath.length > 0
-      ? publicBasePath
-      : slug
-        ? `/hosts/${encodeURIComponent(slug)}`
-        : null;
+  const storefrontHref = slug ? `/hosts/${encodeURIComponent(slug)}` : null;
 
   const firstProperty = data.properties[0];
   const roomsSetupHref =
